@@ -3,81 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>من الشرقية للقاهرة - نسخة أولية</title>
+  <title>من الشرقية للقاهرة - نسخة 3D</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
-    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #14171d; color: #f3f4f6; }
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0f172a; color: #f8fafc; }
 
-    /* مسرح المنظور الأول */
-    #scene {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(to bottom, #3b5998 0%, #8b9dc3 42%, #4a4e58 42%, #23262e 100%);
-      overflow: hidden;
-      user-select: none;
-    }
+    #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; }
 
-    /* أفق الحي */
-    #horizon-strip {
-      position: absolute;
-      top: 26%;
-      left: 0;
-      width: 300%;
-      height: 16%;
-      display: flex;
-      gap: 24px;
-      align-items: flex-end;
-      padding: 0 24px;
-      transition: transform 0.08s linear;
-    }
-    .building {
-      min-width: 110px;
-      height: 100%;
-      background: rgba(30, 35, 45, 0.72);
-      border-top: 3px solid #cbd5e1;
-      border-radius: 4px 4px 0 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      color: #e2e8f0;
-    }
-
-    /* الشخصيات / نقاط التفاعل في العالم */
-    .entity {
-      position: absolute;
-      bottom: 24%;
-      transform: translateX(-50%);
-      background: rgba(17, 24, 39, 0.88);
-      border: 1px solid #60a5fa;
-      border-radius: 12px;
-      padding: 10px 14px;
-      text-align: center;
-      min-width: 130px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-      transition: transform 0.08s linear;
-    }
-    .entity .avatar { font-size: 26px; display: block; margin-bottom: 4px; }
-    .entity .role { font-size: 12px; color: #93c5fd; }
-
-    /* نقطة التصويب / التفاعل فقط (بدون إظهار شخصية اللاعب) */
+    /* نقطة التفاعل في منتصف الشاشة بدون إظهار شخصية اللاعب */
     #reticle {
       position: fixed;
       top: 50%;
       left: 50%;
-      width: 12px;
-      height: 12px;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
       background: #ffffff;
       border: 2px solid #0f172a;
       transform: translate(-50%, -50%);
       z-index: 20;
       pointer-events: none;
-      box-shadow: 0 0 10px rgba(255,255,255,0.85);
+      box-shadow: 0 0 12px rgba(255,255,255,0.9);
     }
 
-    /* شريط المعلومات العلوي */
     #hud {
       position: fixed;
       top: 14px;
@@ -98,12 +46,11 @@
       pointer-events: auto;
     }
     .badge {
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.32);
       padding: 8px 14px;
       border-radius: 999px;
-      font-size: 14px;
-      backdrop-filter: blur(6px);
+      font-size: 13px;
     }
     button {
       background: #2563eb;
@@ -111,17 +58,46 @@
       border: none;
       border-radius: 10px;
       padding: 8px 14px;
-      font-size: 14px;
+      font-size: 13px;
       cursor: pointer;
     }
     button:hover { background: #1d4ed8; }
     button.secondary { background: #334155; }
     button.secondary:hover { background: #475569; }
 
-    /* صندوق الحوار والمهام */
+    /* دائرة التحكم التي بداخلها نقطة */
+    #joy-ring {
+      position: fixed;
+      left: 24px;
+      bottom: 220px;
+      width: 116px;
+      height: 116px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.78);
+      border: 2px solid rgba(148, 163, 184, 0.55);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.45);
+      z-index: 35;
+      touch-action: none;
+      cursor: grab;
+    }
+    #joy-ring:active { cursor: grabbing; }
+    #joy-dot {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
     #panel {
       position: fixed;
-      bottom: 18px;
+      bottom: 16px;
       left: 50%;
       transform: translateX(-50%);
       width: min(760px, 94vw);
@@ -139,11 +115,7 @@
   </style>
 </head>
 <body>
-  <div id="scene">
-    <div id="horizon-strip"></div>
-    <div id="entities-layer"></div>
-  </div>
-
+  <div id="canvas-wrap"></div>
   <div id="reticle" title="نقطة التفاعل"></div>
 
   <div id="hud">
@@ -159,81 +131,124 @@
     </div>
   </div>
 
-  <div id="panel">
-    <div id="speaker">الراوي</div>
-    <div id="dialogue">جاري تحميل المشهد...</div>
-    <div id="choices"></div>
-    <div class="hint">الحركة الناعمة: استخدم مفاتيح <b>A / D</b> أو <b>الأسهم يمين/يسار</b> للمشي • اضغط <b>E</b> للتفاعل مع أقرب عنصر أمام النقطة</div>
+  <div id="joy-ring" title="اسحب النقطة داخل الدائرة للمشي">
+    <div id="joy-dot"></div>
   </div>
 
-  <script>
+  <div id="panel">
+    <div id="speaker">الراوي</div>
+    <div id="dialogue">جاري تحميل عالم 3D...</div>
+    <div id="choices"></div>
+    <div class="hint">حرّك النقطة داخل الدائرة (أو <b>W/A/S/D</b> / الأسهم) للمشي في 3D • اسحب بالماوس لتدوير الكاميرا • اضغط <b>E</b> أو انقر على مجسم للتفاعل</div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from "three";
+
     const state = {
       zone: "المطرية",
       money: 50000,
       goal: 100000,
-      posX: 0,
-      velX: 0,
       robbedIntro: false,
       voiceEnabled: true,
       owned: [],
-      friendsCount: 0
+      friendsCount: 0,
+      joyX: 0,
+      joyY: 0,
+      yaw: 0
     };
 
     const zonesData = {
       "المطرية": {
-        bg: "linear-gradient(to bottom, #3b5998 0%, #93c5fd 42%, #475569 42%, #1e293b 100%)",
-        buildings: ["موقف المطرية", "شارع الترعة", "سوق شعبي", "مقهى الحارة", "محطة مترو"],
+        sky: 0x3b5998,
+        ground: 0x2d3748,
         entities: [
-          { id: "friends", name: "صحبة قديمة", role: "شلة الحي", icon: "👥", x: 180 },
-          { id: "microbus", name: "سائق ميكروباص", role: "إيجار وردية (3,500 ج.م)", icon: "🚐", x: 520 },
-          { id: "broker", name: "سمسار شقق وسوق", role: "بيع وشراء (أقل من 50,000)", icon: "🏠", x: 860 }
+          { id: "friends", name: "صحبة قديمة", role: "شلة الحي", color: 0xf59e0b, x: -4, z: -10 },
+          { id: "microbus", name: "سائق ميكروباص", role: "إيجار وردية (3,500 ج.م)", color: 0x10b981, x: 4, z: -16 },
+          { id: "broker", name: "سمسار شقق وسوق", role: "بيت أقل من 50,000", color: 0x8b5cf6, x: 0, z: -26 }
         ]
       },
       "الزهراء": {
-        bg: "linear-gradient(to bottom, #1d4ed8 0%, #bfdbfe 42%, #4b5563 42%, #1f2937 100%)",
-        buildings: ["عمارات الزهراء", "مكتب توظيف", "معرض سيارات", "شارع رئيسي", "موقف توك توك"],
+        sky: 0x1d4ed8,
+        ground: 0x374151,
         entities: [
-          { id: "hr", name: "مسؤول مقابلات", role: "مقابلة عمل وشركة", icon: "💼", x: 240 },
-          { id: "tuktuk", name: "صاحب توك توك", role: "إيجار يومي (2,000 ج.م)", icon: "🛺", x: 580 },
-          { id: "car_dealer", name: "معرض سيارات مستعملة", role: "شراء سيارة (أقل من 50,000)", icon: "🚗", x: 920 }
+          { id: "hr", name: "مسؤول مقابلات", role: "مقابلة عمل", color: 0x38bdf8, x: -4, z: -11 },
+          { id: "tuktuk", name: "صاحب توك توك", role: "إيجار يومي (2,000 ج.م)", color: 0xfbbf24, x: 4, z: -17 },
+          { id: "car_dealer", name: "معرض سيارات", role: "سيارة أقل من 50,000", color: 0xef4444, x: 0, z: -26 }
         ]
       },
       "حلمية الزيتون": {
-        bg: "linear-gradient(to bottom, #312e81 0%, #a5b4fc 42%, #3f3f46 42%, #18181b 100%)",
-        buildings: ["ميدان الحلمية", "مقهى الإنترنت", "نقطة توصيل", "شارع جانبي", "سوق إلكترونيات"],
+        sky: 0x312e81,
+        ground: 0x1f2937,
         entities: [
-          { id: "didi", name: "منسق تطبيق ديدي", role: "عمل توصيل وردية (4,000 ج.م)", icon: "📱", x: 220 },
-          { id: "tiktok_gig", name: "مهمة تيك توك مدفوعة", role: "محاكاة اختراق بمقابل (6,500 ج.م)", icon: "💻", x: 560 },
-          { id: "neighbor", name: "أحد سكان الحلمية", role: "تعارف وصداقة", icon: "🤝", x: 880 }
+          { id: "didi", name: "منسق تطبيق ديدي", role: "وردية توصيل (4,000 ج.م)", color: 0x22c55e, x: -4, z: -11 },
+          { id: "tiktok_gig", name: "مهمة تيك توك", role: "محاكاة اختراق (6,500 ج.م)", color: 0xec4899, x: 4, z: -17 },
+          { id: "neighbor", name: "أحد سكان الحلمية", role: "تعارف وصداقة", color: 0x60a5fa, x: 0, z: -25 }
         ]
       },
       "الشرقية": {
-        bg: "linear-gradient(to bottom, #0369a1 0%, #bae6fd 42%, #3f6212 42%, #1a2e05 100%)",
-        buildings: ["مدخل الشرقية", "أرض العائلة", "سوق المدينة", "ميدان البلد"],
+        sky: 0x0369a1,
+        ground: 0x3f6212,
         entities: [
-          { id: "home_return", name: "العودة للشرقية", role: "تسوية الهدف (100,000 ج.م)", icon: "🏡", x: 400 }
+          { id: "home_return", name: "العودة للشرقية", role: "تسوية هدف 100,000 ج.م", color: 0xa3e635, x: 0, z: -14 }
         ]
       }
     };
 
-    const horizonEl = document.getElementById("horizon-strip");
-    const entitiesLayer = document.getElementById("entities-layer");
-    const speakerEl = document.getElementById("speaker");
-    const dialogueEl = document.getElementById("dialogue");
-    const choicesEl = document.getElementById("choices");
+    const wrap = document.getElementById("canvas-wrap");
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 1.7, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    wrap.appendChild(renderer.domElement);
+
+    const ambient = new THREE.AmbientLight(0xffffff, 0.85);
+    scene.add(ambient);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    dirLight.position.set(8, 16, 10);
+    scene.add(dirLight);
+
+    const groundMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(120, 120),
+      new THREE.MeshStandardMaterial({ color: 0x2d3748 })
+    );
+    groundMesh.rotation.x = -Math.PI / 2;
+    scene.add(groundMesh);
+
+    // البِليَة ثلاثية الأبعاد التي تتدحرج في الشارع
+    const marbleMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 24, 24),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2, metalness: 0.3 })
+    );
+    marbleMesh.position.set(0, 0.32, -3);
+    scene.add(marbleMesh);
+
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    let entityMeshes = [];
 
     function speak(text) {
       if (!state.voiceEnabled || !("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = "ar-EG";
-      utter.rate = 1.02;
       window.speechSynthesis.speak(utter);
     }
 
     function setDialogue(speaker, text, buttons = []) {
-      speakerEl.textContent = speaker;
-      dialogueEl.textContent = text;
+      document.getElementById("speaker").textContent = speaker;
+      document.getElementById("dialogue").textContent = text;
+      const choicesEl = document.getElementById("choices");
       choicesEl.innerHTML = "";
       buttons.forEach((b) => {
         const btn = document.createElement("button");
@@ -241,17 +256,263 @@
         btn.onclick = b.action;
         choicesEl.appendChild(btn);
       });
-      speak(`${speaker}:${text}`);
+      speak(`${speaker}: ${text}`);
     }
 
     function updateHUD() {
-      document.getElementById("hud-zone").textContent = `المنطقة: ${state.zone}`; document.getElementById("hud-money").textContent = `الرصيد: ${state.money.toLocaleString("en-US")} ج.م`;
-      document.getElementById("hud-goal").textContent = `الهدف للشرقية: ${state.goal.toLocaleString("en-US")} ج.م`; document.getElementById("hud-assets").textContent = `الممتلكات: ${state.owned.length ? state.owned.join("، ") : "لا يوجد"}`;
+      document.getElementById("hud-zone").textContent = `المنطقة: ${state.zone}`;
+      document.getElementById("hud-money").textContent = `الرصيد: ${state.money.toLocaleString("en-US")} ج.م`;
+      document.getElementById("hud-goal").textContent = `الهدف للشرقية: ${state.goal.toLocaleString("en-US")} ج.م`;
+      document.getElementById("hud-assets").textContent =
+        `الممتلكات: ${state.owned.length ? state.owned.join("، ") : "لا يوجد"}`;
     }
 
-    function renderZone() {
+    function addMoney(amount, reason) {
+      state.money = Math.max(0, state.money + amount);
+      updateHUD();
+      setDialogue("النظام", `${reason} — رصيدك الآن: ${state.money.toLocaleString("en-US")} جنيه.`);
+    }
+
+    function interactWith(id) {
+      if (id === "friends") {
+        if (!state.robbedIntro) {
+          state.robbedIntro = true;
+          const stolen = state.money;
+          state.money = 0;
+          updateHUD();
+          setDialogue(
+            "أصحابك في المطرية",
+            `أهلاً بيك في القاهرة! جاي من الشرقية ومعاك ${stolen.toLocaleString("en-US")} جنيه؟ خدنا الفلوس وهنسيبك تبدأ من الصفر هنا. اجمع 100,000 جنيه عشان ترجع الشرقية.`
+          );
+        } else {
+          state.friendsCount += 1;
+          setDialogue("معارف الحي", `تعرفت على صديق جديد! عدد أصحابك الآن: ${state.friendsCount}.`);
+        }
+      } else if (id === "microbus") {
+        setDialogue("سائق الميكروباص", "الإيجار 1,500 جنيه وتكسب 5,000 جنيه في الوردية.", [
+          {
+            label: "أجّر الميكروباص واشتغل (1,500 ج.م)",
+            action: () => {
+              if (state.money < 1500) setDialogue("الميكروباص", "معكش 1,500 جنيه للإيجار.");
+              else { state.money -= 1500; addMoney(5000, "خلصت وردية الميكروباص"); }
+            }
+          }
+        ]);
+      } else if (id === "tuktuk") {
+        setDialogue("صاحب التوك توك", "الإيجار 800 جنيه وتكسب 2,800 جنيه في اليوم.", [
+          {
+            label: "أجّر التوك توك واشتغل (800 ج.م)",
+            action: () => {
+              if (state.money < 800) setDialogue("التوك توك", "معكش 800 جنيه للإيجار.");
+              else { state.money -= 800; addMoney(2800, "خلصت يومية التوك توك"); }
+            }
+          }
+        ]);
+      } else if (id === "didi") {
+        setDialogue("منسق ديدي", "توصيل ديدي في حلمية الزيتون بـ 4,000 جنيه للوردية.", [
+          { label: "ابدأ وردية ديدي (+4,000 ج.م)", action: () => addMoney(4000, "أنهيت رحلات ديدي") }
+        ]);
+      } else if (id === "tiktok_gig") {
+        setDialogue("مهمة تيك توك", "محاكاة اختراق حساب تيك توك مقابل 6,500 جنيه داخل اللعبة.", [
+          { label: "نفّذ المحاكاة (+6,500 ج.م)", action: () => addMoney(6500, "أنهيت مهمة المحاكاة") }
+        ]);
+      } else if (id === "hr") {
+        setDialogue("مسؤول المقابلات", "مقابلة عمل: لو واجهت ضغط شغل هتتصرف إزاي؟", [
+          { label: "أرتب الأولويات وألتزم (+7,500 ج.م)", action: () => addMoney(7500, "اجتزت المقابلة") },
+          { label: "أتعلم بسرعة وأسأل (+5,500 ج.م)", action: () => addMoney(5500, "حصلت على وظيفة") }
+        ]);
+      } else if (id === "car_dealer") {
+        setDialogue("معرض السيارات", "عربية مستعملة أقل من 50,000 جنيه بسعر 35,000 جنيه.", [
+          {
+            label: "اشترِ السيارة (35,000 ج.م)",
+            action: () => {
+              if (state.money < 35000) setDialogue("المعرض", "محتاج 35,000 جنيه.");
+              else { state.money -= 35000; state.owned.push("سيارة"); updateHUD(); setDialogue("المعرض", "مبروك السيارة!"); }
+            }
+          }
+        ]);
+      } else if (id === "broker") {
+        setDialogue("السمسار", "بيت صغير أقل من 50,000 جنيه بسعر 42,000 جنيه.", [
+          {
+            label: "اشترِ البيت (42,000 ج.م)",
+            action: () => {
+              if (state.money < 42000) setDialogue("السمسار", "محتاج 42,000 جنيه.");
+              else { state.money -= 42000; state.owned.push("بيت"); updateHUD(); setDialogue("السمسار", "مبروك البيت!"); }
+            }
+          }
+        ]);
+      } else if (id === "neighbor") {
+        setDialogue("سكان حلمية الزيتون", "أهلًا بيك في الحلمية!");
+      } else if (id === "home_return") {
+        if (state.money >= state.goal) setDialogue("الشرقية", `مبروك! جمعت ${state.money.toLocaleString("en-US")} جنيه ورجعت الشرقية.`);
+        else setDialogue("الشرقية", `باقي لك ${(state.goal - state.money).toLocaleString("en-US")} جنيه على الـ 100,000.`);
+      }
+    }
+
+    function buildZone3D() {
       const z = zonesData[state.zone];
-      document.getElementById("scene").style.background = z.bg;
-      horizonEl.innerHTML = z.buildings
-        .map((b) => `<div class="building">${b}</div>`) .join(""); renderEntities(); updateHUD(); }  function renderEntities() { const z = zonesData[state.zone]; entitiesLayer.innerHTML = ""; z.entities.forEach((ent) => { const screenX = window.innerWidth * 0.5 + (ent.x - state.posX); const div = document.createElement("div"); div.className = "entity"; div.style.left = `${screenX}px`;
-        div.innerHTML = `<span class="avatar">${ent.icon}</span><div>${ent.
+      scene.background = new THREE.Color(z.sky);
+      groundMesh.material.color.setHex(z.ground);
+      worldGroup.clear();
+      entityMeshes = [];
+
+      // مباني الحي ثلاثية الأبعاد
+      for (let i = -3; i <= 3; i++) {
+        if (i === 0) continue;
+        const h = 4 + Math.abs(i) * 1.6;
+        const bldg = new THREE.Mesh(
+          new THREE.BoxGeometry(3.2, h, 3.2),
+          new THREE.MeshStandardMaterial({ color: 0x64748b })
+        );
+        bldg.position.set(i * 5.5, h / 2, -22);
+        worldGroup.add(bldg);
+      }
+
+      // مجسمات الشخصيات والخدمات
+      z.entities.forEach((ent) => {
+        const mesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.65, 0.85, 2.2, 20),
+          new THREE.MeshStandardMaterial({ color: ent.color })
+        );
+        mesh.position.set(ent.x, 1.1, ent.z);
+        mesh.userData.entityId = ent.id;
+        worldGroup.add(mesh);
+        entityMeshes.push(mesh);
+      });
+
+      camera.position.set(0, 1.7, 0);
+      updateHUD();
+    }
+
+    function openZoneMenu() {
+      const list = Object.keys(zonesData).map((zName) => ({
+        label: `اذهب إلى: ${zName}`,
+        action: () => {
+          state.zone = zName;
+          buildZone3D();
+          setDialogue("التنقل", `أنت الآن في ${zName} ثلاثية الأبعاد.`);
+        }
+      }));
+      setDialogue("اختر وجهتك", "تنقل بين الأحياء أو الشرقية:", list);
+    }
+
+    // دائرة التحكم التي بداخلها نقطة
+    const joyRing = document.getElementById("joy-ring");
+    const joyDot = document.getElementById("joy-dot");
+    let draggingJoy = false;
+    const maxRadius = 42;
+
+    function updateJoy(clientX, clientY) {
+      const rect = joyRing.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const d = Math.hypot(dx, dy);
+      if (d > maxRadius) {
+        dx = (dx / d) * maxRadius;
+        dy = (dy / d) * maxRadius;
+      }
+      joyDot.style.transform = `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${dy.toFixed(1)}px))`;
+      state.joyX = dx / maxRadius;
+      state.joyY = dy / maxRadius;
+    }
+
+    function resetJoy() {
+      draggingJoy = false;
+      state.joyX = 0;
+      state.joyY = 0;
+      joyDot.style.transform = "translate(-50%, -50%)";
+    }
+
+    joyRing.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      draggingJoy = true;
+      joyRing.setPointerCapture(e.pointerId);
+      updateJoy(e.clientX, e.clientY);
+    });
+    joyRing.addEventListener("pointermove", (e) => { if (draggingJoy) updateJoy(e.clientX, e.clientY); });
+    joyRing.addEventListener("pointerup", resetJoy);
+    joyRing.addEventListener("pointercancel", resetJoy);
+
+    // تدوير الكاميرا بالسحب في المشهد
+    let draggingLook = false;
+    let lastX = 0;
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      draggingLook = true;
+      lastX = e.clientX;
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!draggingLook) return;
+      const dx = e.clientX - lastX;
+      lastX = e.clientX;
+      state.yaw -= dx * 0.005;
+      camera.rotation.y = state.yaw;
+    });
+    window.addEventListener("pointerup", () => { draggingLook = false; });
+
+    const keys = {};
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (k === "e") {
+        let best = null;
+        entityMeshes.forEach((m) => {
+          const dist = camera.position.distanceTo(m.position);
+          if (dist < 4.5 && (!best || dist < best.dist)) best = { id: m.userData.entityId, dist };
+        });
+        if (best) interactWith(best.id);
+        else setDialogue("نقطة التفاعل", "اقترب أكثر من أي مجسم ثم اضغط E.");
+      }
+    });
+    window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      let moveX = state.joyX;
+      let moveZ = state.joyY;
+      if (keys["d"] || keys["arrowright"]) moveX += 1;
+      if (keys["a"] || keys["arrowleft"]) moveX -= 1;
+      if (keys["w"] || keys["arrowup"]) moveZ -= 1;
+      if (keys["s"] || keys["arrowdown"]) moveZ += 1;
+
+      const len = Math.hypot(moveX, moveZ);
+      if (len > 1) { moveX /= len; moveZ /= len; }
+
+      const speed = 0.14;
+      const forward = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
+      const right = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+
+      camera.position.addScaledVector(forward, -moveZ * speed);
+      camera.position.addScaledVector(right, moveX * speed);
+
+      // تحريك ودحرجة البِليَة 3D أمام الكاميرا
+      const targetMarbleX = camera.position.x + Math.sin(state.yaw) * 2.5 + right.x * (moveX * 0.8);
+      const targetMarbleZ = camera.position.z + Math.cos(state.yaw) * 2.5 + right.z * (moveX * 0.8);
+      marbleMesh.position.x += (targetMarbleX - marbleMesh.position.x) * 0.2;
+      marbleMesh.position.z += (targetMarbleZ - marbleMesh.position.z) * 0.2;
+      marbleMesh.rotation.x -= (moveZ * speed) / 0.32;
+      marbleMesh.rotation.z -= (moveX * speed) / 0.32;
+
+      renderer.render(scene, camera);
+    }
+
+    document.getElementById("btn-voice").onclick = (e) => {
+      state.voiceEnabled = !state.voiceEnabled;
+      e.target.textContent = `الصوت: ${state.voiceEnabled ? "تشغيل" : "إيقاف"}`;
+    };
+    document.getElementById("btn-map").onclick = openZoneMenu;
+
+    buildZone3D();
+    interactWith("friends");
+    animate();
+  </script>
+</body>
+</html>
